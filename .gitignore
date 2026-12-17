@@ -1,0 +1,21 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Python / Node / OS
+__pycache__/
+*.py[cod]
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Blender working saves & scratch QA outputs (reproducible via source/process_trellis_master.py)
+*.blend
+*.blend1
+*.blend2
+source/qa_*.png
+
+# Heavy raw 65MB+ un-decimated TRELLIS.2 masters
+# (portable 1.68MB 3D color cache `source/trellis_512_color_cloud.npz` + `source/trellis_512_qem.glb` ARE tracked for instant offline rebuilds!)
+source/*_master.glb

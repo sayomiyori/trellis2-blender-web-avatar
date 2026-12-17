@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IRON-DOJO — Демо-витрина экипировки + 3D AI-аватар (TRELLIS.2 + Three.js)</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- QA Панель тест-стенда (для проверки состояний, fallback и LLM API) -->
+  <div class="qa-bar">
+    <div class="qa-group">
+      <span class="qa-label">Состояния:</span>
+      <button type="button" class="qa-btn is-active" data-qa-state="idle">idle</button>
+      <button type="button" class="qa-btn" data-qa-state="listening">listening</button>
+      <button type="button" class="qa-btn" data-qa-state="thinking">thinking</button>
+      <button type="button" class="qa-btn" data-qa-state="guiding">guiding</button>
+      <button type="button" class="qa-btn" data-qa-state="confirmed">confirmed</button>
+      <button type="button" class="qa-btn" data-qa-state="error">error</button>
+    </div>
+    <div class="qa-group">
+      <span class="qa-label">Рендер:</span>
+      <button type="button" class="qa-btn is-active" data-qa-render="3d">3D .glb</button>
+      <button type="button" class="qa-btn" data-qa-render="poster">Poster Fallback</button>
+      <input type="url" id="llmEndpointInput" class="qa-input" placeholder="LLM API URL (пусто = mock)" />
+    </div>
+  </div>
+
+  <!-- Демо-витрина IRON-DOJO -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-mark">
+        <span>IRON-DOJO</span>
+        <span class="brand-badge">FIGHT GEAR DEMO</span>
+      </div>
+      <nav class="nav-links" aria-label="Категории">
+        <a href="#catalog" data-nav-cat="gloves">Перчатки</a>
+        <a href="#catalog" data-nav-cat="protection">Защита</a>
+        <a href="#catalog" data-nav-cat="wraps">Бинты и капы</a>
+        <a href="#gloves-size-modal" id="openSizeChartNav">Размерная сетка</a>
+      </nav>
+      <div class="cart-pill">
+        <span>Корзина</span>
+        <span class="cart-count" id="cartCount">0</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrap">
+    <section class="hero-card">
+      <div>
+        <span class="hero-kicker">Бокс · ММА · Кикбоксинг</span>
+        <h1>Экипировка, которая выдержит жёсткий спарринг</h1>
+        <p>
+          Демо-витрина с живым 3D AI-консультантом (TRELLIS.2 + Blender 5.3 + Three.js): аватар реагирует на ввод,
+          поиск по каталогу, подбор унций и сам открывает нужный раздел или размерную сетку.
+        </p>
+        <div class="hero-actions">
+          <button type="button" class="btn-primary" id="askGlovesDemoBtn">Подобрать перчатки с AI</button>
+          <button type="button" class="btn-secondary" id="openSizeModalBtn">Таблица унций (oz)</button>
+        </div>
+      </div>
+      <div class="trust-list">
+        <div>
+          <b>Честный подбор по весу и цели</b>
+          <span>Отделяем мешок от спарринга без навязывания лишнего</span>
+        </div>
+        <div>
+          <b>Навигация прямо в интерфейсе</b>
+          <span>Ассистент открывает сетку и подсвечивает нужную карточку</span>
+        </div>
+        <div>
+          <b>0 ₽ на графику и хостинг</b>
+          <span>Blender 5.3 + лёгкий Three.js GLB + fallback на постер</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="catalog">
+      <div class="catalog-head">
+        <h2>Каталог экипировки</h2>
+        <div class="filter-pills">
+          <button type="button" class="filter-pill is-active" data-filter="all">Всё</button>
+          <button type="button" class="filter-pill" data-filter="gloves">Перчатки</button>
+          <button type="button" class="filter-pill" data-filter="protection">Защита голени</button>
+          <button type="button" class="filter-pill" data-filter="wraps">Бинты и тейпы</button>
+        </div>
+      </div>
+
+      <div class="product-grid">
+        <article class="product-card" id="prod-gloves" data-category="gloves">
+          <div>
+            <span class="product-tag">Спарринг / Натуральная кожа</span>
+            <h3>Перчатки Dojo Crimson Spar</h3>
+            <p class="product-spec">12 / 14 / 16 oz · Тройная пена, жёсткая фиксация манжеты на липучке.</p>
+          </div>
+          <div class="product-foot">
+            <span class="price">8 490 ₽</span>
+            <button type="button" class="btn-primary add-cart-btn" data-item="Dojo Crimson Spar">В корзину</button>
+          </div>
+        </article>
+
+        <article class="product-card" id="prod-shin" data-category="protection">
+          <div>
+            <span class="product-tag">ММА / Муай-Тай</span>
+            <h3>Защита голени Dojo Shin Guard</h3>
+            <p class="product-spec">S / M / L / XL · Двойные ремни + усиленная накладка на подъём стопы.</p>
+          </div>
+          <div class="product-foot">
+            <span class="price">6 290 ₽</span>
+            <button type="button" class="btn-primary add-cart-btn" data-item="Dojo Shin Guard">В корзину</button>
+          </div>
+        </article>
+
+        <article class="product-card" id="prod-wraps" data-category="wraps">
+          <div>
+            <span class="product-tag">Фиксация кисти</span>
+            <h3>Эластичные бинты Dojo 4.5 м</h3>
+            <p class="product-spec">Хлопок + спандекс · Петля на большой палец, широкая липучка.</p>
+          </div>
+          <div class="product-foot">
+            <span class="price">990 ₽</span>
+            <button type="button" class="btn-primary add-cart-btn" data-item="Бинты Dojo 4.5м">В корзину</button>
+          </div>
+        </article>
+
+        <article class="product-card" id="prod-headgear" data-category="protection">
+          <div>
+            <span class="product-tag">Обзор 180°</span>
+            <h3>Шлем Dojo Open Face</h3>
+            <p class="product-spec">M / L · Защита скул и подбородка без потери бокового зрения.</p>
+          </div>
+          <div class="product-foot">
+            <span class="price">7 190 ₽</span>
+            <button type="button" class="btn-primary add-cart-btn" data-item="Шлем Dojo Open Face">В корзину</button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модалка размерной сетки (управляется и пользователем, и ассистентом) -->
+  <div class="modal-backdrop" id="gloves-size-modal" role="dialog" aria-modal="true" aria-labelledby="sizeModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="sizeModalTitle">Подбор унций боксёрских перчаток</h3>
+        <button type="button" class="modal-close" id="closeSizeModalBtn" aria-label="Закрыть">×</button>
+      </div>
+      <p style="font-size:13.5px; color:#52525b;">
+        Для спаррингов берите на 2 oz больше, чем для работы по мешку, чтобы беречь суставы и партнёра.
+      </p>
+      <table class="size-table">
+        <thead>
+          <tr><th>Вес бойца</th><th>Снаряды / лапы</th><th>Спарринги</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>До 65 кг</td><td>10 oz</td><td>12–14 oz</td></tr>
+          <tr><td>65–80 кг</td><td>12 oz</td><td>14–16 oz</td></tr>
+          <tr><td>От 80 кг</td><td>12–14 oz</td><td>16–18 oz</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Монтажная точка 3D AI-аватара -->
+  <div id="coachAvatarMount"></div>
+
+  <script type="module">
+    import { CoachAvatarWidget } from "./coach-avatar-widget.js?v=oss1";
+
+    let cartCount = 0;
+    const cartCountEl = document.getElementById("cartCount");
+    const sizeModal = document.getElementById("gloves-size-modal");
+    const filterPills = document.querySelectorAll(".filter-pill");
+    const cards = document.querySelectorAll(".product-card");
+    const endpointInput = document.getElementById("llmEndpointInput");
+
+    function applyFilter(cat) {
+      filterPills.forEach((p) => p.classList.toggle("is-active", p.dataset.filter === cat));
+      cards.forEach((c) => c.classList.toggle("is-hidden", cat !== "all" && c.dataset.category !== cat));
+    }
+
+    function highlightTarget(selector) {
+      cards.forEach((c) => c.classList.remove("is-highlighted"));
+      if (!selector) return;
+      const el = document.querySelector(selector);
+      if (el) {
+        el.classList.add("is-highlighted");
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        window.setTimeout(() => el.classList.remove("is-highlighted"), 4200);
+      }
+    }
+
+    const avatar = new CoachAvatarWidget({
+      root: document.getElementById("coachAvatarMount"),
+      glbUrl: "./coach-avatar.glb?v=oss1",
+      posterUrl: "./coach-avatar-poster.png?v=oss1",
+      endpointProvider: () => endpointInput.value,
+      onUiAction: (action) => {
+        if (!action || action.type === "none") return;
+        if (action.type === "open_size_chart") {
+          sizeModal.classList.add("is-open");
+          if (action.highlight) highlightTarget(action.highlight);
+        } else if (action.type === "filter_category") {
+          applyFilter(action.target || "all");
+          if (action.highlight) highlightTarget(action.highlight);
+        } else if (action.type === "scroll_to" || action.type === "highlight") {
+          highlightTarget(action.target || action.highlight);
+        }
+      },
+    });
+
+    // Storefront interactions
+    filterPills.forEach((pill) => {
+      pill.addEventListener("click", () => applyFilter(pill.dataset.filter));
+    });
+    document.querySelectorAll("[data-nav-cat]").forEach((a) => {
+      a.addEventListener("click", () => applyFilter(a.dataset.navCat));
+    });
+    document.getElementById("openSizeModalBtn").addEventListener("click", () => sizeModal.classList.add("is-open"));
+    document.getElementById("openSizeChartNav").addEventListener("click", (e) => {
+      e.preventDefault();
+      sizeModal.classList.add("is-open");
+    });
+    document.getElementById("closeSizeModalBtn").addEventListener("click", () => sizeModal.classList.remove("is-open"));
+    sizeModal.addEventListener("click", (e) => {
+      if (e.target === sizeModal) sizeModal.classList.remove("is-open");
+    });
+
+    document.querySelectorAll(".add-cart-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        cartCount += 1;
+        cartCountEl.textContent = String(cartCount);
+        avatar.setState("confirmed", `Добавлено: ${btn.dataset.item}`);
+      });
+    });
+
+    document.getElementById("askGlovesDemoBtn").addEventListener("click", () => {
+      avatar.sendUserMessage("Подбери перчатки под вес 78 кг для спаррингов");
+    });
+
+    // QA toolbar bindings
+    const stateBtns = document.querySelectorAll("[data-qa-state]");
+    stateBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        stateBtns.forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        const st = btn.dataset.qaState;
+        avatar.setState(st);
+        if (st === "guiding") {
+          highlightTarget("#prod-gloves");
+        }
+      });
+    });
+
+    const renderBtns = document.querySelectorAll("[data-qa-render]");
+    renderBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        renderBtns.forEach((b) => b.classList.remove("is-active"));
+        btn.classList.add("is-active");
+        avatar.setRenderMode(btn.dataset.qaRender);
+      });
+    });
+  </script>
+</body>
+</html>
